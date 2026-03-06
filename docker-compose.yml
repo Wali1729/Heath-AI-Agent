@@ -1,0 +1,46 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: hia-db
+    environment:
+      POSTGRES_DB: hia
+      POSTGRES_USER: hia_user
+      POSTGRES_PASSWORD: hia_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # Uncomment if you need to access Postgres from the host
+    # ports:
+    #   - "5432:5432"
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: hia-backend
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://hia_user:hia_password@db:5432/hia
+    depends_on:
+      - db
+    ports:
+      - "8001:8001"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: hia-frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
